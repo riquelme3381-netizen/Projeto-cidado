@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Minha Cidade - Moto</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8ec9ed;font-family:Arial,sans-serif;touch-action:none}
+#game{display:block;width:100vw;height:100vh;background:#8ec9ed}
+#hud{position:fixed;top:10px;left:10px;color:white;font-weight:bold;text-shadow:0 2px 4px #333;font-size:18px}
+.controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none}
+.group{display:flex;gap:10px;pointer-events:auto}
+button{border:2px solid #ffffff99;border-radius:16px;background:#222b;color:white;font-size:15px;font-weight:bold;padding:16px 18px;min-width:68px;min-height:60px;touch-action:none}
+button:active{background:#e47c22}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0008}
+#start button{font-size:22px;padding:20px 40px;background:#168b48}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas><div id="hud">VELOCIDADE: <span id="speed">0</span> km/h</div>
+<div class="controls">
+ <div class="group"><button id="left">◀</button><button id="right">▶</button></div>
+ <div class="group"><button id="wheelie">EMPINAR</button><button id="brake">FREAR</button><button id="gas">ACELERAR</button></div>
+</div>
+<div id="start"><button id="play">JOGAR</button></div>
+<script>
+(()=> {
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+let w,h,started=false,speed=0,x=0,lean=0,road=0,gas=false,brake=false,left=false,right=false,wheelie=false;
+function resize(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);w=innerWidth;h=innerHeight}
+addEventListener('resize',resize);resize();
+function bind(id,fn){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();fn(false)}))}
+bind('gas',v=>gas=v);bind('brake',v=>brake=v);bind('left',v=>left=v);bind('right',v=>right=v);bind('wheelie',v=>wheelie=v);
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none'};
+function draw(){
+ctx.clearRect(0,0,w,h);
+let horizon=h*.42;
+ctx.fillStyle='#8ec9ed';ctx.fillRect(0,0,w,horizon);
+ctx.fillStyle='#69a94c';ctx.fillRect(0,horizon,w,h-horizon);
+ctx.fillStyle='#555';ctx.beginPath();ctx.moveTo(w*.25,horizon);ctx.lineTo(w*.75,horizon);ctx.lineTo(w*1.15,h);ctx.lineTo(-w*.15,h);ctx.closePath();ctx.fill();
+ctx.strokeStyle='#f6e6a0';ctx.lineWidth=4;ctx.setLineDash([30,24]);ctx.lineDashOffset=-road;ctx.beginPath();ctx.moveTo(w*.5,horizon);ctx.lineTo(w*.5,h);ctx.stroke();ctx.setLineDash([]);
+for(let i=0;i<7;i++){let yy=horizon+((i*75+road*.8)%(h-horizon));let scale=(yy-horizon)/(h-horizon);let bw=28+scale*70;ctx.fillStyle=i%2?'#d9a66d':'#bd8064';ctx.fillRect(10,yy-35,bw,35);ctx.fillRect(w-bw-10,yy-45,bw,45);ctx.fillStyle='#4b6d89';ctx.fillRect(18,yy-27,8,10);ctx.fillRect(w-bw+2,yy-35,8,10)}
+// moto de costas
+let mx=w*.5+x, my=h*.79;
+ctx.save();ctx.translate(mx,my);ctx.rotate(lean*.08);
+ctx.fillStyle='#171717';ctx.beginPath();ctx.ellipse(-17,20,9,20,0,0,Math.PI*2);ctx.ellipse(17,20,9,20,0,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#bbb';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-17,15);ctx.lineTo(-9,-4);ctx.lineTo(10,-4);ctx.lineTo(17,15);ctx.stroke();
+ctx.fillStyle='#e33';ctx.fillRect(-12,-9,24,15);ctx.fillStyle='#222';ctx.fillRect(-10,-20,20,13);
+ctx.fillStyle='#26384a';ctx.beginPath();ctx.arc(0,-31,12,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#f4c9a1';ctx.fillRect(-5,-44,10,8);
+ctx.strokeStyle='#222';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-12,-17);ctx.lineTo(-24,-24);ctx.moveTo(12,-17);ctx.lineTo(24,-24);ctx.stroke();
+if(wheelie){ctx.translate(0,-7)}
+ctx.restore();
+document.getElementById('speed').textContent=Math.round(speed);
+}
+function loop(){if(started){if(gas)speed=Math.min(160,speed+0.7);else speed=Math.max(0,speed-0.15);if(brake)speed=Math.max(0,speed-1.5);if(left)x=Math.max(-w*.22,x-3);if(right)x=Math.min(w*.22,x+3);lean+=( (right?1:0)-(left?1:0)-lean)*.15;road+=speed*.08}draw();requestAnimationFrame(loop)}
+loop();
+})();
+</script></body></html>
